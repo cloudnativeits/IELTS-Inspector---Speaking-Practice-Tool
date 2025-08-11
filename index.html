@@ -1,0 +1,644 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IELTS Inspector - Speaking Practice Tool</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        .gradient-text {
+            background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .speech-bubble {
+            position: relative;
+            background: #f8fafc;
+            border-radius: 1rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .speech-bubble:after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 10%;
+            width: 0;
+            height: 0;
+            border: 20px solid transparent;
+            border-top-color: #f8fafc;
+            border-bottom: 0;
+            border-left: 0;
+            margin-left: -10px;
+            margin-bottom: -20px;
+        }
+        .non-english {
+            background-color: #fef3c7;
+            border-bottom: 2px dashed #f59e0b;
+        }
+        .grammar-error {
+            background-color: #fee2e2;
+            border-bottom: 2px dashed #ef4444;
+        }
+        .improvement {
+            background-color: #dbeafe;
+            border-bottom: 2px dashed #3b82f6;
+        }
+        .score-meter {
+            background: conic-gradient(#10b981 var(--percentage), #e5e7eb var(--percentage));
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <div class="container mx-auto px-4 py-8">
+        <header class="text-center mb-12">
+            <h1 class="text-4xl md:text-5xl font-bold mb-4 gradient-text">IELTS Inspector</h1>
+            <p class="text-lg text-gray-600 max-w-2xl mx-auto">
+                Practice your speaking skills and get instant feedback on grammar, vocabulary, and fluency according to IELTS standards.
+            </p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            <!-- Left Column - Recording Section -->
+            <div class="lg:col-span-2 bg-white rounded-xl shadow-lg p-6">
+                <div class="flex flex-col items-center mb-8">
+                    <div id="micIcon" class="w-24 h-24 rounded-full bg-blue-100 flex items-center justify-center mb-4 cursor-pointer hover:bg-blue-200 transition-colors">
+                        <i class="fas fa-microphone text-4xl text-blue-600"></i>
+                    </div>
+                    <button id="recordBtn" class="px-8 py-3 bg-blue-600 text-white font-semibold rounded-full hover:bg-blue-700 transition-colors pulse">
+                        Start Recording
+                    </button>
+                    <p id="recordingStatus" class="mt-4 text-gray-500 italic">Press the button to start speaking</p>
+                </div>
+
+                <div class="mb-6">
+                    <h3 class="text-xl font-semibold mb-3 text-gray-800">Sample IELTS Speaking Questions</h3>
+                    <div class="space-y-3">
+                        <div class="speech-bubble">
+                            <p class="text-gray-700">"Describe a time when you had to solve a difficult problem. What did you do?"</p>
+                        </div>
+                        <div class="speech-bubble">
+                            <p class="text-gray-700">"What are the advantages and disadvantages of living in a big city?"</p>
+                        </div>
+                        <div class="speech-bubble">
+                            <p class="text-gray-700">"How important is it for children to learn a second language?"</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-gray-50 p-4 rounded-lg">
+                    <h3 class="text-lg font-semibold mb-2 text-gray-800">Your Response</h3>
+                    <div id="transcriptContainer" class="min-h-32 p-4 bg-white rounded border border-gray-200">
+                        <p id="transcript" class="text-gray-700">Your speech will appear here...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column - Analysis Section -->
+            <div class="bg-white rounded-xl shadow-lg p-6">
+                <h2 class="text-2xl font-bold mb-6 text-gray-800 border-b pb-2">Analysis Results</h2>
+                
+                <div class="mb-8">
+                    <div class="flex justify-between items-center mb-2">
+                        <h3 class="font-semibold text-gray-700">IELTS Speaking Score</h3>
+                        <span id="scoreValue" class="font-bold text-blue-600">0.0</span>
+                    </div>
+                    <div class="w-full h-6 bg-gray-200 rounded-full overflow-hidden">
+                        <div id="scoreMeter" class="h-full rounded-full" style="--percentage: 0%"></div>
+                    </div>
+                    <div class="flex justify-between text-xs text-gray-500 mt-1">
+                        <span>0</span>
+                        <span>9</span>
+                    </div>
+                </div>
+
+                <div class="space-y-6">
+                    <div>
+                        <h3 class="font-semibold text-gray-700 mb-2 flex items-center">
+                            <i class="fas fa-language text-blue-500 mr-2"></i> Language Detection
+                        </h3>
+                        <div id="languageDetection" class="text-sm text-gray-600 p-3 bg-gray-50 rounded">
+                            No non-English words detected yet.
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3 class="font-semibold text-gray-700 mb-2 flex items-center">
+                            <i class="fas fa-spell-check text-red-500 mr-2"></i> Grammar Corrections
+                        </h3>
+                        <div id="grammarFeedback" class="text-sm text-gray-600 p-3 bg-gray-50 rounded">
+                            No grammar issues found yet.
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3 class="font-semibold text-gray-700 mb-2 flex items-center">
+                            <i class="fas fa-lightbulb text-purple-500 mr-2"></i> Vocabulary Suggestions
+                        </h3>
+                        <div id="vocabFeedback" class="text-sm text-gray-600 p-3 bg-gray-50 rounded">
+                            Speak to receive vocabulary enhancement suggestions.
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3 class="font-semibold text-gray-700 mb-2 flex items-center">
+                            <i class="fas fa-chart-line text-green-500 mr-2"></i> Fluency Analysis
+                        </h3>
+                        <div id="fluencyFeedback" class="text-sm text-gray-600 p-3 bg-gray-50 rounded">
+                            Your fluency metrics will appear here.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Detailed Feedback Section -->
+        <div id="detailedFeedback" class="mt-12 bg-white rounded-xl shadow-lg p-6 hidden">
+            <h2 class="text-2xl font-bold mb-6 text-gray-800 border-b pb-2">Detailed Feedback</h2>
+            <div id="feedbackContent" class="space-y-4">
+                <!-- Feedback will be inserted here -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const recordBtn = document.getElementById('recordBtn');
+            const micIcon = document.getElementById('micIcon');
+            const recordingStatus = document.getElementById('recordingStatus');
+            const transcript = document.getElementById('transcript');
+            const transcriptContainer = document.getElementById('transcriptContainer');
+            const languageDetection = document.getElementById('languageDetection');
+            const grammarFeedback = document.getElementById('grammarFeedback');
+            const vocabFeedback = document.getElementById('vocabFeedback');
+            const fluencyFeedback = document.getElementById('fluencyFeedback');
+            const scoreValue = document.getElementById('scoreValue');
+            const scoreMeter = document.getElementById('scoreMeter');
+            const detailedFeedback = document.getElementById('detailedFeedback');
+            const feedbackContent = document.getElementById('feedbackContent');
+
+            let recognition;
+            let isRecording = false;
+            let finalTranscript = '';
+
+            // Check if browser supports speech recognition
+            if ('webkitSpeechRecognition' in window) {
+                recognition = new webkitSpeechRecognition();
+                recognition.continuous = true;
+                recognition.interimResults = true;
+                recognition.lang = 'en-US';
+
+                recognition.onstart = function() {
+                    isRecording = true;
+                    recordBtn.textContent = 'Stop Recording';
+                    recordBtn.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+                    recordBtn.classList.add('bg-red-600', 'hover:bg-red-700');
+                    micIcon.innerHTML = '<i class="fas fa-microphone-slash text-4xl text-red-600"></i>';
+                    recordingStatus.textContent = 'Listening... Speak now';
+                    transcript.textContent = '';
+                };
+
+                recognition.onerror = function(event) {
+                    console.error('Recognition error', event.error);
+                    stopRecording();
+                    recordingStatus.textContent = 'Error occurred. Please try again.';
+                };
+
+                recognition.onend = function() {
+                    if (isRecording) {
+                        recognition.start(); // Restart if still recording
+                    }
+                };
+
+                recognition.onresult = function(event) {
+                    let interimTranscript = '';
+                    
+                    for (let i = event.resultIndex; i < event.results.length; i++) {
+                        const transcript = event.results[i][0].transcript;
+                        if (event.results[i].isFinal) {
+                            finalTranscript += transcript + ' ';
+                        } else {
+                            interimTranscript += transcript;
+                        }
+                    }
+                    
+                    transcript.innerHTML = finalTranscript + '<span class="text-gray-400">' + interimTranscript + '</span>';
+                    analyzeSpeech(finalTranscript + interimTranscript);
+                };
+            } else {
+                recordBtn.disabled = true;
+                recordBtn.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+                recordBtn.classList.add('bg-gray-400', 'cursor-not-allowed');
+                recordingStatus.textContent = 'Speech recognition not supported in your browser. Try Chrome or Edge.';
+            }
+
+            recordBtn.addEventListener('click', function() {
+                if (isRecording) {
+                    stopRecording();
+                } else {
+                    startRecording();
+                }
+            });
+
+            function startRecording() {
+                finalTranscript = '';
+                if (recognition) {
+                    recognition.start();
+                }
+            }
+
+            function stopRecording() {
+                isRecording = false;
+                if (recognition) {
+                    recognition.stop();
+                }
+                recordBtn.textContent = 'Start Recording';
+                recordBtn.classList.remove('bg-red-600', 'hover:bg-red-700');
+                recordBtn.classList.add('bg-blue-600', 'hover:bg-blue-700');
+                micIcon.innerHTML = '<i class="fas fa-microphone text-4xl text-blue-600"></i>';
+                recordingStatus.textContent = 'Press the button to start speaking again';
+                
+                // Final analysis when recording stops
+                if (finalTranscript) {
+                    analyzeSpeech(finalTranscript, true);
+                }
+            }
+
+            // Mock analysis function - in a real app, this would call an API
+            function analyzeSpeech(text, isFinal = false) {
+                if (!text.trim()) return;
+
+                // Simulate language detection (non-English words)
+                const nonEnglishWords = detectNonEnglishWords(text);
+                if (nonEnglishWords.length > 0) {
+                    const highlightedText = highlightNonEnglish(text, nonEnglishWords);
+                    transcriptContainer.innerHTML = highlightedText;
+                    
+                    languageDetection.innerHTML = `
+                        <p class="font-medium">Detected non-English words:</p>
+                        <ul class="list-disc pl-5 mt-1">
+                            ${nonEnglishWords.map(word => `<li>${word.word} (${word.language})</li>`).join('')}
+                        </ul>
+                    `;
+                } else {
+                    languageDetection.innerHTML = '<p class="text-green-600">No non-English words detected. Good job!</p>';
+                }
+
+                // Simulate grammar check
+                const grammarErrors = checkGrammar(text);
+                if (grammarErrors.length > 0) {
+                    const grammarText = highlightGrammarErrors(text, grammarErrors);
+                    transcriptContainer.innerHTML = grammarText;
+                    
+                    grammarFeedback.innerHTML = `
+                        <p class="font-medium">Grammar issues found:</p>
+                        <ul class="list-disc pl-5 mt-1">
+                            ${grammarErrors.map(error => `<li>${error.message} <span class="text-gray-500">(${error.context})</span></li>`).join('')}
+                        </ul>
+                    `;
+                } else {
+                    grammarFeedback.innerHTML = '<p class="text-green-600">No grammar issues found. Excellent!</p>';
+                }
+
+                // Simulate vocabulary suggestions
+                const vocabSuggestions = suggestVocabulary(text);
+                if (vocabSuggestions.length > 0) {
+                    vocabFeedback.innerHTML = `
+                        <p class="font-medium">Vocabulary enhancements:</p>
+                        <ul class="list-disc pl-5 mt-1">
+                            ${vocabSuggestions.map(suggestion => `<li>Try using <span class="font-semibold">${suggestion.better}</span> instead of <span class="font-semibold">${suggestion.original}</span> for a higher score</li>`).join('')}
+                        </ul>
+                    `;
+                } else {
+                    vocabFeedback.innerHTML = '<p class="text-green-600">Good vocabulary range. Keep it up!</p>';
+                }
+
+                // Simulate fluency analysis
+                const fluencyAnalysis = analyzeFluency(text);
+                fluencyFeedback.innerHTML = `
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <p class="text-sm text-gray-500">Speech Rate</p>
+                            <p class="font-medium">${fluencyAnalysis.speechRate} wpm</p>
+                            <p class="text-xs ${fluencyAnalysis.speechRate > 150 ? 'text-green-600' : 'text-yellow-600'}">
+                                ${fluencyAnalysis.speechRate > 150 ? 'Ideal for IELTS' : 'Could be more fluent'}
+                            </p>
+                        </div>
+                        <div>
+                            <p class="text-sm text-gray-500">Pauses</p>
+                            <p class="font-medium">${fluencyAnalysis.pauses}</p>
+                            <p class="text-xs ${fluencyAnalysis.pauses < 3 ? 'text-green-600' : 'text-yellow-600'}">
+                                ${fluencyAnalysis.pauses < 3 ? 'Good flow' : 'Try to reduce pauses'}
+                            </p>
+                        </div>
+                    </div>
+                `;
+
+                // Calculate mock IELTS score
+                if (isFinal) {
+                    const score = calculateIELTSScore(text, grammarErrors.length, nonEnglishWords.length, fluencyAnalysis);
+                    scoreValue.textContent = score.toFixed(1);
+                    const percentage = (score / 9) * 100;
+                    scoreMeter.style.setProperty('--percentage', `${percentage}%`);
+                    
+                    // Show detailed feedback
+                    showDetailedFeedback(text, score, grammarErrors, nonEnglishWords, vocabSuggestions, fluencyAnalysis);
+                    detailedFeedback.classList.remove('hidden');
+                }
+            }
+
+            // Mock helper functions for analysis
+            function detectNonEnglishWords(text) {
+                // In a real app, this would use a language detection library
+                const nonEnglishPatterns = [
+                    { word: 'hola', language: 'Spanish' },
+                    { word: 'gracias', language: 'Spanish' },
+                    { word: 'merci', language: 'French' },
+                    { word: 'danke', language: 'German' },
+                    { word: 'nihao', language: 'Chinese' },
+                    { word: 'arigato', language: 'Japanese' }
+                ];
+                
+                const found = [];
+                nonEnglishPatterns.forEach(pattern => {
+                    if (text.toLowerCase().includes(pattern.word)) {
+                        found.push(pattern);
+                    }
+                });
+                return found;
+            }
+
+            function highlightNonEnglish(text, nonEnglishWords) {
+                let highlighted = text;
+                nonEnglishWords.forEach(wordObj => {
+                    const regex = new RegExp(wordObj.word, 'gi');
+                    highlighted = highlighted.replace(regex, `<span class="non-english">${wordObj.word}</span>`);
+                });
+                return highlighted;
+            }
+
+            function checkGrammar(text) {
+                // In a real app, this would use a grammar checking API
+                const commonErrors = [
+                    {
+                        pattern: /\b(he|she|it) (go|have|do)\b/gi,
+                        message: "Subject-verb agreement error",
+                        correction: "he/she/it goes/has/does"
+                    },
+                    {
+                        pattern: /\b(many|much) (time|money|people)\b/gi,
+                        message: "Incorrect quantifier usage",
+                        correction: "many for countable, much for uncountable"
+                    },
+                    {
+                        pattern: /(a|an) (university|hour|honest)/gi,
+                        message: "Incorrect article usage",
+                        correction: "a university, an hour, an honest"
+                    },
+                    {
+                        pattern: /\b(me and|me or) (him|her|them)\b/gi,
+                        message: "Incorrect pronoun case",
+                        correction: "he and I, she or I"
+                    },
+                    {
+                        pattern: /(was|were) (go|do|have)/gi,
+                        message: "Incorrect past continuous form",
+                        correction: "was/were going/doing/having"
+                    }
+                ];
+                
+                const errors = [];
+                commonErrors.forEach(error => {
+                    if (error.pattern.test(text)) {
+                        const match = text.match(error.pattern)[0];
+                        errors.push({
+                            message: error.message,
+                            correction: error.correction,
+                            context: `"${match}" should be "${error.correction}"`
+                        });
+                    }
+                });
+                return errors;
+            }
+
+            function highlightGrammarErrors(text, errors) {
+                let highlighted = text;
+                errors.forEach(error => {
+                    const regex = new RegExp(error.context.split('"')[1], 'gi');
+                    highlighted = highlighted.replace(regex, `<span class="grammar-error">${error.context.split('"')[1]}</span>`);
+                });
+                return highlighted;
+            }
+
+            function suggestVocabulary(text) {
+                // In a real app, this would use a thesaurus API
+                const basicWords = [
+                    { original: 'good', better: 'excellent, outstanding, superb' },
+                    { original: 'bad', better: 'poor, unsatisfactory, substandard' },
+                    { original: 'big', better: 'large, enormous, massive' },
+                    { original: 'small', better: 'tiny, minute, miniature' },
+                    { original: 'happy', better: 'delighted, thrilled, ecstatic' },
+                    { original: 'sad', better: 'depressed, miserable, sorrowful' }
+                ];
+                
+                const suggestions = [];
+                basicWords.forEach(word => {
+                    if (text.toLowerCase().includes(word.original)) {
+                        suggestions.push({
+                            original: word.original,
+                            better: word.better
+                        });
+                    }
+                });
+                return suggestions;
+            }
+
+            function analyzeFluency(text) {
+                // Mock analysis - in real app would analyze speech patterns
+                const words = text.split(/\s+/).length;
+                const duration = words / 3; // Mock duration in seconds
+                const speechRate = Math.round(words / (duration / 60));
+                
+                // Count pauses (approximated by commas and periods)
+                const pauses = (text.match(/,|\./g) || []).length;
+                
+                return {
+                    speechRate,
+                    pauses
+                };
+            }
+
+            function calculateIELTSScore(text, grammarErrorCount, nonEnglishCount, fluency) {
+                // Mock scoring algorithm
+                const wordCount = text.split(/\s+/).length;
+                
+                // Base score (4-7 range for most speakers)
+                let score = 5.5;
+                
+                // Vocabulary score component
+                const uniqueWords = new Set(text.toLowerCase().split(/\s+/));
+                const lexicalDiversity = uniqueWords.size / wordCount;
+                score += lexicalDiversity * 1.5;
+                
+                // Grammar score component
+                const grammarScore = Math.max(0, 2 - (grammarErrorCount / 10));
+                score += grammarScore;
+                
+                // Fluency score component
+                const fluencyScore = fluency.speechRate > 140 ? 0.5 : 0.2;
+                const pausePenalty = Math.min(0.5, fluency.pauses * 0.1);
+                score += fluencyScore - pausePenalty;
+                
+                // Penalty for non-English words
+                score -= nonEnglishCount * 0.2;
+                
+                // Clamp between 0 and 9
+                return Math.min(9, Math.max(0, score));
+            }
+
+            function showDetailedFeedback(text, score, grammarErrors, nonEnglishWords, vocabSuggestions, fluencyAnalysis) {
+                feedbackContent.innerHTML = '';
+                
+                // Score summary
+                const scoreSection = document.createElement('div');
+                scoreSection.className = 'bg-blue-50 p-4 rounded-lg';
+                scoreSection.innerHTML = `
+                    <h3 class="text-lg font-semibold text-blue-800 mb-2">Your Estimated IELTS Speaking Score: <span class="text-2xl">${score.toFixed(1)}</span></h3>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-3">
+                        <div class="text-center">
+                            <p class="text-sm text-gray-500">Grammar</p>
+                            <p class="text-xl font-bold ${grammarErrors.length === 0 ? 'text-green-600' : 'text-yellow-600'}">
+                                ${Math.max(1, 9 - grammarErrors.length * 0.5).toFixed(1)}
+                            </p>
+                        </div>
+                        <div class="text-center">
+                            <p class="text-sm text-gray-500">Vocabulary</p>
+                            <p class="text-xl font-bold ${vocabSuggestions.length === 0 ? 'text-green-600' : 'text-yellow-600'}">
+                                ${(score >= 6.5 ? 7.5 : 6.0).toFixed(1)}
+                            </p>
+                        </div>
+                        <div class="text-center">
+                            <p class="text-sm text-gray-500">Fluency</p>
+                            <p class="text-xl font-bold ${fluencyAnalysis.speechRate > 140 ? 'text-green-600' : 'text-yellow-600'}">
+                                ${fluencyAnalysis.speechRate > 140 ? 7.0 : 5.5}
+                            </p>
+                        </div>
+                        <div class="text-center">
+                            <p class="text-sm text-gray-500">Pronunciation</p>
+                            <p class="text-xl font-bold text-blue-600">${(score * 0.9).toFixed(1)}</p>
+                        </div>
+                    </div>
+                `;
+                feedbackContent.appendChild(scoreSection);
+                
+                // Grammar feedback
+                if (grammarErrors.length > 0) {
+                    const grammarSection = document.createElement('div');
+                    grammarSection.className = 'bg-red-50 p-4 rounded-lg';
+                    grammarSection.innerHTML = `
+                        <h3 class="text-lg font-semibold text-red-800 mb-2 flex items-center">
+                            <i class="fas fa-exclamation-circle mr-2"></i> Grammar Issues
+                        </h3>
+                        <ul class="list-disc pl-5 space-y-2">
+                            ${grammarErrors.map(error => `
+                                <li>
+                                    <span class="font-medium">${error.message}</span>: ${error.context}
+                                    <p class="text-sm text-gray-600 ml-2">IELTS Tip: ${getGrammarTip(error.message)}</p>
+                                </li>
+                            `).join('')}
+                        </ul>
+                    `;
+                    feedbackContent.appendChild(grammarSection);
+                }
+                
+                // Vocabulary feedback
+                if (vocabSuggestions.length > 0) {
+                    const vocabSection = document.createElement('div');
+                    vocabSection.className = 'bg-purple-50 p-4 rounded-lg';
+                    vocabSection.innerHTML = `
+                        <h3 class="text-lg font-semibold text-purple-800 mb-2 flex items-center">
+                            <i class="fas fa-book mr-2"></i> Vocabulary Enhancement
+                        </h3>
+                        <p class="mb-3">To score higher in Lexical Resource, try using more advanced vocabulary:</p>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            ${vocabSuggestions.map(suggestion => `
+                                <div class="bg-white p-3 rounded border border-purple-100">
+                                    <p class="font-medium text-gray-700">Instead of: <span class="line-through">${suggestion.original}</span></p>
+                                    <p class="font-semibold text-purple-700">Try: ${suggestion.better}</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                    feedbackContent.appendChild(vocabSection);
+                }
+                
+                // Fluency feedback
+                const fluencySection = document.createElement('div');
+                fluencySection.className = 'bg-green-50 p-4 rounded-lg';
+                fluencySection.innerHTML = `
+                    <h3 class="text-lg font-semibold text-green-800 mb-2 flex items-center">
+                        <i class="fas fa-tachometer-alt mr-2"></i> Fluency & Coherence
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <p class="font-medium">Speech Rate: <span class="${fluencyAnalysis.speechRate > 140 ? 'text-green-600' : 'text-yellow-600'}">${fluencyAnalysis.speechRate} words per minute</span></p>
+                            <p class="text-sm text-gray-600 mt-1">
+                                ${fluencyAnalysis.speechRate > 140 ? 
+                                    'Excellent pace! This natural speed helps with fluency scoring.' : 
+                                    'Try to speak a bit faster. IELTS examiners look for natural speed around 140-160 wpm.'}
+                            </p>
+                        </div>
+                        <div>
+                            <p class="font-medium">Pauses: <span class="${fluencyAnalysis.pauses < 3 ? 'text-green-600' : 'text-yellow-600'}">${fluencyAnalysis.pauses}</span></p>
+                            <p class="text-sm text-gray-600 mt-1">
+                                ${fluencyAnalysis.pauses < 3 ? 
+                                    'Good use of natural pauses.' : 
+                                    'Try to reduce unnecessary pauses. Use linking words (however, moreover, consequently) for smoother transitions.'}
+                            </p>
+                        </div>
+                    </div>
+                `;
+                feedbackContent.appendChild(fluencySection);
+                
+                // Pronunciation tips
+                const pronunciationSection = document.createElement('div');
+                pronunciationSection.className = 'bg-yellow-50 p-4 rounded-lg';
+                pronunciationSection.innerHTML = `
+                    <h3 class="text-lg font-semibold text-yellow-800 mb-2 flex items-center">
+                        <i class="fas fa-volume-up mr-2"></i> Pronunciation Tips
+                    </h3>
+                    <p class="mb-3">For better pronunciation scores in IELTS:</p>
+                    <ul class="list-disc pl-5 space-y-2">
+                        <li>Practice word stress patterns (e.g., <span class="font-medium">PHOtograph</span> vs. <span class="font-medium">phoTOGraphy</span>)</li>
+                        <li>Work on sentence stress to emphasize key words</li>
+                        <li>Record yourself and compare with native speaker samples</li>
+                        <li>Pay attention to ending sounds (e.g., final -s, -ed)</li>
+                    </ul>
+                `;
+                feedbackContent.appendChild(pronunciationSection);
+            }
+
+            function getGrammarTip(errorType) {
+                const tips = {
+                    "Subject-verb agreement error": "Always match your verb to the subject. For he/she/it, add -s to present simple verbs.",
+                    "Incorrect quantifier usage": "Use 'many' with countable nouns (people, books) and 'much' with uncountable nouns (water, information).",
+                    "Incorrect article usage": "Use 'a' before consonant sounds and 'an' before vowel sounds. It's about sound, not spelling!",
+                    "Incorrect pronoun case": "When listing people including yourself, always put 'I' last (e.g., 'My friends and I').",
+                    "Incorrect past continuous form": "Use was/were + verb-ing for past continuous (I was studying when...)."
+                };
+                return tips[errorType] || "Review basic grammar rules to improve your accuracy score.";
+            }
+        });
+    </script>
+</body>
+</html>
